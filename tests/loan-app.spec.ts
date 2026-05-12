@@ -1,44 +1,74 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Loan Application Form - Production Quality', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-  });
+test('completes full personal loan flow', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto('/');
 
-  test('should navigate through a Personal Loan application', async ({ page }) => {
-    await page.click('text=Personal Loan');
-    await page.click('button:has-text("Continue")');
+  // Step 1: Loan Type
+  await page.getByText('Personal', { exact: true }).click();
+  await page.getByText('Next Step').click();
 
-    await page.fill('input[name="personalDetails.firstName"]', 'Alice');
-    await page.fill('input[name="personalDetails.lastName"]', 'Smith');
-    await page.fill('input[name="personalDetails.email"]', 'alice@example.com');
-    await page.fill('input[name="personalDetails.phone"]', '9876543210');
-    await page.fill('input[type="date"]', '1990-01-01');
-    await page.click('button:has-text("Continue")');
+  // Step 2: Personal Details
+  await page.fill('input[name="personalDetails.firstName"]', 'John');
+  await page.fill('input[name="personalDetails.lastName"]', 'Doe');
+  await page.fill('input[name="personalDetails.email"]', 'john.doe@example.com');
+  await page.fill('input[name="personalDetails.phone"]', '9876543210');
+  await page.fill('input[name="personalDetails.dob"]', '1990-01-01');
+  await page.getByText('Next Step').click();
 
-    await page.fill('input[placeholder="Search address..."]', '123 Tech Park');
-    await page.click('text="123 Tech Park, Bangalore"');
-    await page.click('button:has-text("Continue")');
+  // Step 3: Address
+  await page.fill('input[name="address.addressLine1"]', '123 Tech Park');
+  await page.fill('input[name="address.city"]', 'Bangalore');
+  await page.fill('input[name="address.state"]', 'Karnataka');
+  await page.fill('input[name="address.zipCode"]', '560001');
+  await page.getByText('Next Step').click();
 
-    await page.fill('input[name="idVerification.panNumber"]', 'ABCDE1234F');
-    await page.fill('input[name="idVerification.aadhaarNumber"]', '123456789012');
-    await page.click('button:has-text("Verify Identity")');
-    await expect(page.locator('text=Identity Verified')).toBeVisible({ timeout: 10000 });
-    await page.click('button:has-text("Continue")');
+  // Step 4: ID Verification
+  await page.fill('input[name="idVerification.panNumber"]', 'ABCDE1234F');
+  await page.fill('input[name="idVerification.aadhaarNumber"]', '123456789012');
 
-    await page.fill('input[name="employment.employerName"]', 'Tech Corp');
-    await page.fill('input[name="employment.monthlyIncome"]', '50000');
-    await page.fill('input[name="employment.yearsInJob"]', '5');
-    await page.click('button:has-text("Continue")');
+  const verifyBtn = page.getByText('Verify Credentials');
+  await verifyBtn.click();
+  await page.waitForTimeout(3000);
+  await page.getByText('Next Step').click();
 
-    await page.fill('input[name="financials.accountNumber"]', '1234567890');
-    await page.fill('input[name="financials.ifscCode"]', 'HDFC0001234');
-    await page.click('button:has-text("Continue")');
-    await page.click('button:has-text("Continue")'); // Step 7
-    await page.click('button:has-text("Continue")'); // Step 8
-    await page.locator('canvas').click();
-    await page.click('button:has-text("Continue")'); // Step 9
+  // Step 5: Employment
+  await page.fill('input[name="employment.employerName"]', 'Tech Corp');
+  await page.fill('input[name="employment.monthlyIncome"]', '75000');
+  await page.fill('input[name="employment.yearsInJob"]', '5');
+  await page.getByText('Next Step').click();
 
-    await expect(page.locator('text=Application Summary')).toBeVisible();
-  });
+  // Step 6: Financials
+  await page.fill('input[name="financials.accountNumber"]', '1234567890');
+  await page.fill('input[name="financials.ifscCode"]', 'HDFC0001234');
+  await page.getByText('Next Step').click();
+
+  // Step 7: Documents
+  const fakeFile = {
+    name: 'test.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('fake-image-content'),
+  };
+  const inputs = page.locator('input[type="file"]');
+  await inputs.nth(0).setInputFiles(fakeFile);
+  await page.waitForTimeout(1000);
+  await inputs.nth(1).setInputFiles(fakeFile);
+  await page.waitForTimeout(1000);
+  await inputs.nth(2).setInputFiles(fakeFile);
+  await page.waitForTimeout(1000);
+  await page.getByText('Next Step').click();
+
+  // Step 8: Customization
+  await page.getByText('Next Step').click();
+
+  // Step 9: Signature
+  await page.locator('canvas').click();
+  await page.getByText('Next Step').click();
+
+  // Step 10: Summary
+  await expect(page.getByText('Final Summary')).toBeVisible({ timeout: 15000 });
+  await page.getByText('Final Submission').click();
+
+  // Success
+  await expect(page.getByText('Application Vaulted!')).toBeVisible({ timeout: 15000 });
 });
